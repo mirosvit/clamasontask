@@ -1,6 +1,8 @@
+import { APP_VERSION } from '../constants/version';
+
 export const commonLocales = {
   sk: {
-    login_title: "Clamason Task Manager\nv1.5.6",
+    login_title: `Clamason Task Manager\nv${APP_VERSION}`,
     login_subtitle: "Zadajte svoje prihlasovacie údaje",
     username: "Užívateľské meno",
     password: "Heslo",
@@ -105,7 +107,7 @@ export const commonLocales = {
     confirm_clear_all_msg: "Naozaj chcete vymazať celý zoznam? Táto akcia je nevratná.",
   },
   en: {
-    login_title: "Clamason Task Manager\nv1.5.6",
+    login_title: `Clamason Task Manager\nv${APP_VERSION}`,
     login_subtitle: "Enter your credentials",
     username: "Username",
     password: "Password",

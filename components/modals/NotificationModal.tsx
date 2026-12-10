@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Notification } from '../../types/appTypes';
 import { useLanguage } from '../LanguageContext';
+import { clearAppCachesAndServiceWorkers } from '../../hooks/useVersionCheck';
 
 interface NotificationModalProps {
   notification: Notification;
@@ -36,12 +37,13 @@ const NotificationModal: React.FC<NotificationModalProps> = ({ notification, onC
       ? (notification.reason.includes('OK') ? 'bg-green-500/10' : 'bg-amber-500/10')
       : 'bg-red-500/10';
 
-  const handleAction = () => {
+  const handleAction = async () => {
     if (isRefresh) {
       onConfirm();
+      await clearAppCachesAndServiceWorkers();
       setTimeout(() => {
-        window.location.reload();
-      }, 500);
+        window.location.replace(`${window.location.origin}${window.location.pathname}?v=${Date.now()}`);
+      }, 300);
     } else {
       onConfirm();
     }

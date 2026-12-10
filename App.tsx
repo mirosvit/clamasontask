@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import LoginScreen from './components/LoginScreen';
 import AppAuthenticated from './AppAuthenticated';
+import VersionMismatchModal from './components/modals/VersionMismatchModal';
 import { useAppSecurity } from './hooks/useAppSecurity';
+import { useVersionCheck } from './hooks/useVersionCheck';
 import { DataProvider, useData } from './context/DataContext';
 import { SystemConfig, UserData, Task, DBItem, MapSector, PriorityLevel, InventorySession, Notification, PartRequest, BOMRequest, BreakSchedule, SystemBreak, BOMComponent, Role, Permission } from './types/appTypes';
 
@@ -139,6 +141,7 @@ const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<string>('');
   const [currentUserRole, setCurrentUserRole] = useState<'ADMIN' | 'USER' | 'LEADER'>('USER');
+  const { versionMismatch } = useVersionCheck();
 
   // Security Hooks
   const { 
@@ -222,12 +225,13 @@ const App: React.FC = () => {
              onUpdateAdminKey={handleUpdateAdminKey}
              onToggleAdminLock={(val: boolean) => handleUpdateSystemConfig({ adminLockEnabled: val })}
              onUpdateSystemConfig={handleUpdateSystemConfig}
-             installPrompt={installPrompt}
-             onInstallApp={handleInstallApp}
-          />
-       </DataProvider>
-    </div>
-  );
-};
+              installPrompt={installPrompt}
+              onInstallApp={handleInstallApp}
+           />
+        </DataProvider>
+        {versionMismatch && <VersionMismatchModal info={versionMismatch} displayVersion={systemConfig.displayVersion} />}
+     </div>
+   );
+ };
 
 export default App;

@@ -3,6 +3,7 @@ import { DBItem, BreakSchedule, SystemConfig } from '../../types/appTypes';
 import { useLanguage } from '../LanguageContext';
 import { useData } from '../../context/DataContext';
 import { TAB_CONFIG, DEFAULT_TAB_ORDER } from '../../constants/uiConstants';
+import { APP_VERSION, APP_BUILD_ID } from '../../constants/version';
 
 interface SystemSectionProps {
   missingReasons: DBItem[];
@@ -63,9 +64,44 @@ const SystemSection: React.FC<SystemSectionProps> = ({
   const [localTabOrder, setLocalTabOrder] = useState<string[]>([]);
   const [hasOrderChanged, setHasOrderChanged] = useState(false);
 
+  // App Display Version State
+  const [displayVersionInput, setDisplayVersionInput] = useState<string>(systemConfig.displayVersion || APP_VERSION);
+  const [isSavingVersion, setIsSavingVersion] = useState(false);
+
   useEffect(() => {
     setLocalTabOrder(systemConfig.tabOrder || DEFAULT_TAB_ORDER);
   }, [systemConfig.tabOrder]);
+
+  useEffect(() => {
+    setDisplayVersionInput(systemConfig.displayVersion || APP_VERSION);
+  }, [systemConfig.displayVersion]);
+
+  const handleSaveDisplayVersion = async () => {
+    const cleaned = displayVersionInput.trim().replace(/^v/i, '');
+    if (!cleaned) {
+      alert(language === 'sk' ? 'Zadajte platné číslo verzie (napr. 1.5.7).' : 'Enter a valid version number (e.g. 1.5.7).');
+      return;
+    }
+    setIsSavingVersion(true);
+    try {
+      await onUpdateSystemConfig({ displayVersion: cleaned });
+      setDisplayVersionInput(cleaned);
+      alert(language === 'sk' ? `Zobrazovaná verzia bola zmenená na v${cleaned}.` : `Displayed version updated to v${cleaned}.`);
+    } finally {
+      setIsSavingVersion(false);
+    }
+  };
+
+  const handleResetDisplayVersion = async () => {
+    setIsSavingVersion(true);
+    try {
+      await onUpdateSystemConfig({ displayVersion: '' });
+      setDisplayVersionInput(APP_VERSION);
+      alert(language === 'sk' ? `Verzia bola obnovená na hodnotu buildu (v${APP_VERSION}).` : `Version reset to build version (v${APP_VERSION}).`);
+    } finally {
+      setIsSavingVersion(false);
+    }
+  };
 
   const moveTab = (index: number, direction: 'up' | 'down') => {
     const newOrder = [...localTabOrder];
@@ -361,6 +397,63 @@ const SystemSection: React.FC<SystemSectionProps> = ({
             <input type="time" value={newBreakEnd} onChange={e=>setNewBreakEnd(e.target.value)} className={inputClass} />
             <button onClick={()=>{if(newBreakStart && newBreakEnd){onAddBreakSchedule(newBreakStart, newBreakEnd); setNewBreakStart(''); setNewBreakEnd('');}}} className="bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-black text-[10px] uppercase tracking-widest border-2 border-amber-500 shadow-lg">PRIDAŤ</button>
           </div>
+        </div>
+      </div>
+
+      {/* APP VERSION SETTINGS */}
+      <div className={cardClass}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-800 pb-5">
+          <div>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">
+              {language === 'sk' ? 'VERZIA APLIKÁCIE' : 'APPLICATION VERSION'}
+            </h3>
+            <p className="text-slate-400 text-xs font-medium mt-1">
+              {language === 'sk'
+                ? 'Nastavenie čísla verzie zobrazovaného na prihlasovacej obrazovke (napr. 1.5.7).'
+                : 'Set the version number displayed on the login screen (e.g. 1.5.7).'}
+            </p>
+          </div>
+          <div className="text-left sm:text-right bg-slate-950/50 px-4 py-2.5 rounded-xl border border-slate-800">
+            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+              {language === 'sk' ? 'Verzia kódu (Build)' : 'Code Build Version'}
+            </p>
+            <p className="text-xs font-mono font-bold text-teal-400 mt-0.5">
+              v{APP_VERSION} <span className="text-slate-500">({APP_BUILD_ID})</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div>
+            <label className={labelClass}>
+              {language === 'sk' ? 'ZOBRAZOVANÁ VERZIA' : 'DISPLAYED VERSION'}
+            </label>
+            <input
+              type="text"
+              value={displayVersionInput}
+              onChange={(e) => setDisplayVersionInput(e.target.value)}
+              placeholder={APP_VERSION}
+              className={`${inputClass} normal-case`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveDisplayVersion}
+            disabled={isSavingVersion || !displayVersionInput.trim()}
+            className="h-12 bg-teal-600 hover:bg-teal-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl font-black uppercase tracking-widest text-[11px] transition-all border-2 border-teal-500 shadow-xl cursor-pointer"
+          >
+            {isSavingVersion
+              ? (language === 'sk' ? 'UKLADÁM...' : 'SAVING...')
+              : (language === 'sk' ? 'ULOŽIŤ VERZIU' : 'SAVE VERSION')}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetDisplayVersion}
+            disabled={isSavingVersion || !systemConfig.displayVersion}
+            className="h-12 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all border border-slate-700 cursor-pointer"
+          >
+            {language === 'sk' ? `OBNOVIŤ NA BUILDU (v${APP_VERSION})` : `RESET TO BUILD (v${APP_VERSION})`}
+          </button>
         </div>
       </div>
 

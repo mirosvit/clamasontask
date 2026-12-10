@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserData, SystemConfig } from '../App';
 import { useLanguage } from './LanguageContext';
+import { APP_VERSION } from '../constants/version';
 
 interface LoginScreenProps {
   onLoginSuccess: (username: string, role: 'ADMIN' | 'USER' | 'LEADER') => void;
@@ -192,7 +193,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
 
         <div className="text-center">
           <h2 className="text-2xl font-black text-[#97c21e] mb-2 whitespace-pre-line leading-tight tracking-tight">
-            {t('login_title')}
+            {`Clamason Task Manager\nv${(systemConfig.displayVersion || APP_VERSION).trim().replace(/^v/i, '') || APP_VERSION}`}
           </h2>
           {/* Jasnejšia farba podnadpisu */}
           <p className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">

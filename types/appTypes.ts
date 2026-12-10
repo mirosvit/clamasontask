@@ -253,4 +253,5 @@ export interface SystemConfig {
     vzvSpeed?: number;
     tabOrder?: string[];
     lastForceLogout?: number;
+    displayVersion?: string;
 }
