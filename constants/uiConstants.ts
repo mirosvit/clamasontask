@@ -39,7 +39,7 @@ export const TAB_CONFIG: TabDefinition[] = [
   { id: 'instructions', labelKey: 'tab_instructions', permission: 'perm_tab_instructions', color: 'border-indigo-500 text-indigo-400' },
   { id: 'erp', labelKey: 'tab_erp', permission: 'perm_tab_erp', badgeKey: 'erpBlockages', color: 'border-orange-500 text-orange-400' },
   { id: 'map', labelKey: 'tab_map', permission: 'perm_tab_map', color: 'border-amber-500 text-amber-400' },
-  { id: 'logs', labelKey: 'tab_logs', permission: 'perm_tab_logs', color: 'border-cyan-500 text-cyan-400', adminOnly: true },
+  { id: 'logs', labelKey: 'tab_logs', permission: 'perm_tab_logs', color: 'border-cyan-500 text-cyan-400' },
   { id: 'analytics', labelKey: 'tab_analytics', permission: 'perm_tab_analytics' },
   { id: 'settings', labelKey: 'tab_settings', permission: 'perm_tab_settings', badgeKey: 'pendingRequests' },
   { id: 'permissions', labelKey: 'tab_permissions', permission: 'perm_tab_permissions' }
