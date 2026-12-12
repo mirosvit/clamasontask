@@ -45,8 +45,9 @@ export const useAnalyticsEngine = (
       }
       if (!timeMatch) return false;
 
-      if (filters.source === 'PROD' && !task.isProduction && task.isLogistics) return false;
-      if (filters.source === 'LOG' && !task.isLogistics) return false;
+      if (filters.source === 'PROD' && (task.isActivity || (!task.isProduction && task.isLogistics))) return false;
+      if (filters.source === 'LOG' && (task.isActivity || !task.isLogistics)) return false;
+      if (filters.source === 'ACTIVITY' && !task.isActivity) return false;
 
       if (filters.shift !== 'ALL') {
         const hour = new Date(referenceTime).getHours();

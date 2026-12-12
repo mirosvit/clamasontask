@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { UserData, SystemConfig } from '../App';
 import { useLanguage } from './LanguageContext';
 import { APP_VERSION } from '../constants/version';
+import { FestiveGarlandBar } from './WinterOverlay';
 
 interface LoginScreenProps {
   onLoginSuccess: (username: string, role: 'ADMIN' | 'USER' | 'LEADER') => void;
@@ -72,7 +73,13 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
   const [username, setUsername] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [error, setError] = useState<string>('');
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isWinter = !!systemConfig.winterThemeEnabled;
+  const winterGreetingText =
+    systemConfig.winterGreeting?.trim() ||
+    (language === 'sk'
+      ? 'Pokojné a radostné vianočné sviatky praje tím Clamason'
+      : 'Wishing you a joyful Christmas & happy holidays');
   const [showLicense, setShowLicense] = useState<boolean>(false);
 
   // IP Check State
@@ -178,9 +185,11 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
            </div>
       )}
 
-      <div className="w-full p-8 sm:p-10 space-y-8 bg-slate-800/80 backdrop-blur-xl rounded-[2.5rem] shadow-[0_20px_70px_rgba(0,0,0,0.4)] border border-white/5 relative overflow-hidden">
+      <div className={`w-full p-8 sm:p-10 space-y-8 bg-slate-800/80 backdrop-blur-xl rounded-[2.5rem] relative overflow-hidden ${isWinter ? 'border border-sky-300/30 shadow-[0_20px_70px_rgba(14,165,233,0.22)]' : 'border border-white/5 shadow-[0_20px_70px_rgba(0,0,0,0.4)]'}`}>
+        {isWinter && <FestiveGarlandBar />}
         {/* Decorative inner glow */}
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-teal-500/10 rounded-full blur-[80px]"></div>
+        <div className={`absolute -top-24 -left-24 w-48 h-48 rounded-full blur-[80px] ${isWinter ? 'bg-sky-400/20' : 'bg-teal-500/10'}`}></div>
+        {isWinter && <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-indigo-400/15 rounded-full blur-[80px]"></div>}
         
         {loadingIp && (
             <div className="absolute inset-0 bg-slate-900/90 flex items-center justify-center z-50">
@@ -191,7 +200,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
             </div>
         )}
 
-        <div className="text-center">
+        <div className="text-center relative z-10">
+          {isWinter && (
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-200 text-[10px] font-black uppercase tracking-[0.2em] mb-3">
+              <span>❄</span>
+              <span>{language === 'sk' ? 'Vianočná edícia' : 'Holiday Edition'}</span>
+              <span>❄</span>
+            </div>
+          )}
           <h2 className="text-2xl font-black text-[#97c21e] mb-2 whitespace-pre-line leading-tight tracking-tight">
             {`Clamason Task Manager\nv${(systemConfig.displayVersion || APP_VERSION).trim().replace(/^v/i, '') || APP_VERSION}`}
           </h2>
@@ -199,6 +215,13 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
           <p className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">
             {t('login_subtitle')}
           </p>
+          {isWinter && (
+            <div className="mt-4 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/10 via-emerald-500/10 to-sky-500/10 border border-sky-300/25">
+              <p className="text-xs font-bold text-sky-100 leading-relaxed">
+                🎄 {winterGreetingText} ✨
+              </p>
+            </div>
+          )}
         </div>
         
         <form className="space-y-6" onSubmit={handleSubmit}>

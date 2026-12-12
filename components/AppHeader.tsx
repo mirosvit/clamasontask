@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { UserData } from '../types/appTypes';
+import { FestiveGarlandBar } from './WinterOverlay';
 
 interface AppHeaderProps {
   currentUser: string;
@@ -17,6 +18,7 @@ interface AppHeaderProps {
   hasPermission: (perm: string) => boolean;
   resolveName: (username?: string | null) => string;
   isBreakActive?: boolean;
+  winterThemeEnabled?: boolean;
 }
 
 const UserIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -62,9 +64,17 @@ const RefreshIcon: React.FC<{ className?: string }> = ({ className }) => (
 const AppHeader: React.FC<AppHeaderProps> = ({
   currentUser, currentUserRole, onLogout, language, setLanguage, t,
   isFullscreen, onToggleFullscreen, installPrompt, onInstallApp, hasPermission, resolveName,
-  isBreakActive
+  isBreakActive, winterThemeEnabled
 }) => {
     const [isOnline, setIsOnline] = useState(navigator.onLine);
+    const [isSnowMuted, setIsSnowMuted] = useState<boolean>(() => localStorage.getItem('winter_snow_hidden') === 'true');
+
+    const handleToggleSnow = () => {
+        const nextMuted = !isSnowMuted;
+        setIsSnowMuted(nextMuted);
+        localStorage.setItem('winter_snow_hidden', nextMuted ? 'true' : 'false');
+        window.dispatchEvent(new Event('winter-snow-pref-changed'));
+    };
 
     useEffect(() => {
         const handleOnline = () => setIsOnline(true);
@@ -109,7 +119,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                 </div>
             )}
             
-            <div className="bg-gray-900 shadow-2xl z-40 p-3 border-b border-gray-800 relative">
+            <div className={`shadow-2xl z-40 p-3 border-b relative ${winterThemeEnabled ? 'bg-gradient-to-r from-gray-900 via-slate-900 to-sky-950/60 border-sky-400/30' : 'bg-gray-900 border-gray-800'}`}>
+                {winterThemeEnabled && <FestiveGarlandBar />}
                 <div className="max-w-7xl mx-auto w-full flex items-center justify-between relative">
                     <div className="flex items-center gap-4 z-10">
                         <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700 shadow-inner h-9 items-center">
@@ -136,8 +147,12 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                         </div>
                     </div>
                     <div className="flex items-center gap-3 z-10">
-                        <div className="hidden sm:flex items-center gap-2 bg-gray-800 border border-gray-700 px-3 py-1.5 rounded-full shadow-sm">
-                            <UserIcon className="w-4 h-4 text-teal-400" />
+                        <div className={`hidden sm:flex items-center gap-2 bg-gray-800 px-3 py-1.5 rounded-full shadow-sm border ${winterThemeEnabled ? 'border-sky-400/30' : 'border-gray-700'}`}>
+                            {winterThemeEnabled ? (
+                                <span className="text-sky-300 text-sm leading-none" aria-hidden="true">❄</span>
+                            ) : (
+                                <UserIcon className="w-4 h-4 text-teal-400" />
+                            )}
                             <div className="flex flex-col">
                                 <span className="text-xs font-black text-white leading-none truncate max-w-[120px]">{resolveName(currentUser)}</span>
                                 <span className={`text-[9px] font-bold uppercase leading-none mt-1 ${currentUserRole === 'ADMIN' ? 'text-red-400' : currentUserRole === 'LEADER' ? 'text-sky-400' : 'text-teal-500 opacity-80'}`}>
@@ -145,6 +160,20 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                                 </span>
                             </div>
                         </div>
+
+                        {winterThemeEnabled && (
+                            <button
+                                onClick={handleToggleSnow}
+                                className={`p-2 rounded-lg transition-all shadow-md border h-9 flex items-center justify-center cursor-pointer ${!isSnowMuted ? 'bg-sky-500/20 border-sky-400/40 text-sky-200 hover:bg-sky-500/30' : 'bg-gray-800 border-gray-700 text-gray-500 hover:text-gray-300'}`}
+                                title={
+                                    language === 'sk'
+                                        ? (!isSnowMuted ? 'Skryť padanie snehu (len na tomto zariadení)' : 'Zobraziť padanie snehu')
+                                        : (!isSnowMuted ? 'Hide snowfall (this device only)' : 'Show snowfall')
+                                }
+                            >
+                                <span className="text-sm leading-none">{!isSnowMuted ? '❄' : '✕❄'}</span>
+                            </button>
+                        )}
 
                         {installPrompt && hasPermission('perm_install_pwa') && (
                             <button onClick={onInstallApp} className="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-lg transition-colors shadow-md border border-blue-500/50" title={t('pwa_install_btn')}>

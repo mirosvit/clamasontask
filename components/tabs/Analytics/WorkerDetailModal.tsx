@@ -148,7 +148,7 @@ const WorkerDetailModal: React.FC<WorkerDetailModalProps> = ({ name, tasks, peri
         totalReactionMs += react; reactionCount++;
       }
 
-      const isProd = (task.isProduction === true) || (!task.isLogistics && !!task.workplace);
+      const isProd = !task.isActivity && !task.isInventory && ((task.isProduction === true) || (!task.isLogistics && !!task.workplace));
       if (isProd && task.workplace) workplacesMap[task.workplace] = (workplacesMap[task.workplace] || 0) + 1;
       if (task.partNumber) partsMap[task.partNumber] = (partsMap[task.partNumber] || 0) + 1;
 

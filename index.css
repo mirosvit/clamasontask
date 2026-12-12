@@ -91,6 +91,39 @@
   animation: borderPulse 2.5s infinite ease-in-out;
 }
 
+/* Winter snowfall & festive lights */
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--snow-sway, 18px), 50vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--snow-sway, 18px) * -0.5), 110vh, 0) rotate(360deg);
+  }
+}
+
+.animate-snowfall {
+  animation: snowfall var(--snow-duration, 12s) linear infinite;
+  will-change: transform;
+}
+
+@keyframes twinkleLight {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.animate-twinkle {
+  animation: twinkleLight var(--twinkle-duration, 2.4s) ease-in-out infinite;
+}
+
 /* PRINT STYLES FOR PDF DELIVERY NOTE */
 @media print {
   @page {

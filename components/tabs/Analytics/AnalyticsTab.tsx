@@ -93,7 +93,7 @@ const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     resolveName
   );
 
-  const { filteredTasks, globalStats, qualityStats, drivingStats } = engine;
+  const { filteredTasks, globalStats, qualityStats, drivingStats, activityStats } = engine;
 
   const calculateBlockedTime = (startTime: number, endTime: number): number => {
     let totalBlocked = 0;
@@ -139,6 +139,13 @@ const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const formatMinutesLabel = (totalMin: number) => {
+    if (!totalMin || totalMin <= 0) return '0 min';
+    const h = Math.floor(totalMin / 60);
+    const m = Math.round(totalMin % 60);
+    return h > 0 ? `${h}h ${m}m` : `${m} min`;
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-20 animate-fade-in text-slate-200">
       <div className="flex justify-between items-center">
@@ -177,6 +184,27 @@ const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
                   <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} className="w-full h-12 bg-slate-950 border-2 border-slate-800 rounded-xl px-4 text-white text-sm focus:border-amber-500 transition-all outline-none" />
                 </div>
               )}
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-3">{t('filter_source_label')}</label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {(['ALL', 'PROD', 'LOG', 'ACTIVITY'] as SourceFilter[]).map(src => (
+                  <button
+                    key={src}
+                    onClick={() => setSourceFilter(src)}
+                    className={`h-11 px-4 rounded-xl text-[10px] font-black uppercase transition-all border-2 ${
+                      sourceFilter === src
+                        ? src === 'ACTIVITY'
+                          ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400 shadow-lg shadow-emerald-500/10'
+                          : 'bg-teal-500/10 border-teal-500 text-teal-400 shadow-lg shadow-teal-500/10'
+                        : 'bg-slate-800/50 border-slate-800 text-slate-500 hover:text-slate-300'
+                    }`}
+                  >
+                    {t(`source_${src.toLowerCase()}` as any)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -245,6 +273,80 @@ const AnalyticsTab: React.FC<AnalyticsTabProps> = ({
       <HourlyChartSection hourlyData={engine.charts.hourly} t={t} />
       <DrivingMetrics productionStats={drivingStats.production} logisticsStats={drivingStats.logistics} vzvSpeed={systemConfig.vzvSpeed || 8} />
       <QualityAuditSection data={qualityStats} t={t} />
+
+      {/* SEPARATE SUPPORT ACTIVITY ANALYTICS SECTION */}
+      <div className="bg-emerald-950/15 border border-emerald-500/30 p-6 rounded-3xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between gap-3 mb-6 border-b border-emerald-500/15 pb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-1.5 h-6 bg-emerald-500 rounded-full"></div>
+            <h3 className="text-sm font-black text-emerald-300 uppercase tracking-[0.25em]">{t('activity_section_title')}</h3>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-black text-emerald-400 uppercase tracking-widest">
+            ✨ {activityStats.totalTasks}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="bg-slate-900/70 p-4 rounded-2xl border border-emerald-500/20 border-l-4 border-l-emerald-500">
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">{t('activity_total_tasks')}</p>
+            <p className="text-2xl font-black text-white mt-1.5 font-mono">{activityStats.totalTasks}</p>
+          </div>
+          <div className="bg-slate-900/70 p-4 rounded-2xl border border-emerald-500/20 border-l-4 border-l-emerald-400">
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">{t('activity_completed_tasks')}</p>
+            <p className="text-2xl font-black text-emerald-400 mt-1.5 font-mono">{activityStats.completedTasks}</p>
+          </div>
+          <div className="bg-slate-900/70 p-4 rounded-2xl border border-emerald-500/20 border-l-4 border-l-teal-400">
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">{t('activity_total_time')}</p>
+            <p className="text-2xl font-black text-white mt-1.5 font-mono">{formatMinutesLabel(activityStats.totalMinutes)}</p>
+          </div>
+          <div className="bg-slate-900/70 p-4 rounded-2xl border border-emerald-500/20 border-l-4 border-l-green-400">
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest">{t('activity_avg_time')}</p>
+            <p className="text-2xl font-black text-white mt-1.5 font-mono">{formatMinutesLabel(activityStats.avgMinutes)}</p>
+          </div>
+        </div>
+
+        {activityStats.totalTasks > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-slate-950/40 p-5 rounded-2xl border border-emerald-500/15">
+              <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] mb-4">{t('activity_top_list')}</p>
+              <div className="space-y-2.5">
+                {activityStats.topActivities.map((item) => (
+                  <div key={item.name} className="flex items-center justify-between bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-white/5">
+                    <span className="text-xs font-black text-emerald-200 uppercase truncate pr-3">{item.name}</span>
+                    <div className="flex items-center gap-3 shrink-0 font-mono text-xs">
+                      <span className="text-emerald-400 font-black">{item.count}x</span>
+                      <span className="text-slate-400">{formatMinutesLabel(item.totalMinutes)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-slate-950/40 p-5 rounded-2xl border border-emerald-500/15">
+              <p className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.2em] mb-4">{t('activity_by_worker')}</p>
+              <div className="space-y-2.5">
+                {activityStats.byWorker.length > 0 ? (
+                  activityStats.byWorker.map((w) => (
+                    <div key={w.id} className="flex items-center justify-between bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-white/5">
+                      <span className="text-xs font-black text-white uppercase truncate pr-3">{w.name}</span>
+                      <div className="flex items-center gap-3 shrink-0 font-mono text-xs">
+                        <span className="text-emerald-400 font-black">{w.count}x</span>
+                        <span className="text-slate-400">{formatMinutesLabel(w.totalMinutes)}</span>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500 italic py-4 text-center">{t('no_data')}</p>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="py-8 text-center bg-slate-900/30 rounded-2xl border border-dashed border-emerald-500/20">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('activity_empty')}</p>
+          </div>
+        )}
+      </div>
       
       {selectedWorkerData && (
         <WorkerDetailModal name={selectedWorkerData.name} tasks={selectedWorkerData.tasks} periodLabel={filterMode} systemBreaks={data.systemBreaks} onClose={() => setSelectedWorkerData(null)} mapSectors={data.mapSectors} workplaces={data.workplaces} systemConfig={systemConfig} logisticsOperations={data.logisticsOperations} />

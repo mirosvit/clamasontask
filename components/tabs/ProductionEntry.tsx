@@ -4,8 +4,8 @@ import PartNumberInput from '../PartNumberInput';
 import { DBItem, PriorityLevel, MapSector } from '../../types/appTypes';
 
 interface ProductionEntryProps {
-  mode: 'production' | 'logistics' | 'inventory';
-  setMode: (mode: 'production' | 'logistics' | 'inventory') => void;
+  mode: 'production' | 'logistics' | 'inventory' | 'activity';
+  setMode: (mode: 'production' | 'logistics' | 'inventory' | 'activity') => void;
   selectedPart: string | null;
   setSelectedPart: (part: string | null) => void;
   selectedWorkplace: string | null;
@@ -29,7 +29,14 @@ interface ProductionEntryProps {
   parts: DBItem[]; // Zmenené zo string[] na DBItem[]
   workplaces: DBItem[];
   logisticsOperationsList: DBItem[];
+  supportActivities?: DBItem[];
   mapSectors: MapSector[];
+  activityText?: string;
+  setActivityText?: (val: string) => void;
+  activityLocation?: string;
+  setActivityLocation?: (val: string) => void;
+  activityNote?: string;
+  setActivityNote?: (val: string) => void;
   t: (key: any, params?: any) => string;
   language: string;
   hasPermission: (perm: string) => boolean;
@@ -49,7 +56,9 @@ const ProductionEntry: React.FC<ProductionEntryProps> = ({
   logisticsRef, setLogisticsRef, logisticsPlate, setLogisticsPlate, logisticsOp, setLogisticsOp, 
   sourceSector, setSourceSector, targetSector, setTargetSector,
   quantity, setQuantity, quantityUnit, setQuantityUnit, priority, setPriority, parts, workplaces,
-  logisticsOperationsList, mapSectors, t, language, hasPermission, handleAdd, onRequestPart, isUnitLocked
+  logisticsOperationsList, supportActivities = [], mapSectors,
+  activityText = '', setActivityText, activityLocation = '', setActivityLocation, activityNote = '', setActivityNote,
+  t, language, hasPermission, handleAdd, onRequestPart, isUnitLocked
 }) => {
   const inputBaseClass = "w-full h-12 bg-gray-700 border border-gray-600 rounded-lg px-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all font-mono uppercase text-base";
 
@@ -89,37 +98,63 @@ const ProductionEntry: React.FC<ProductionEntryProps> = ({
     <div className="h-full flex flex-col items-center animate-fade-in pb-20">
       <div className="w-full max-w-2xl">
         <div className="bg-gray-800 p-5 sm:p-8 rounded-xl shadow-lg border border-gray-700 relative">
-          {hasPermission('perm_logistics_mode') && (
+          {(hasPermission('perm_logistics_mode') || hasPermission('perm_activity_mode')) && (
             <div className="flex justify-center mb-8 z-10 relative">
-              <div className="bg-gray-900 p-1.5 rounded-xl flex border border-gray-600 shadow-inner h-14">
+              <div className="bg-gray-900 p-1.5 rounded-xl flex flex-wrap justify-center gap-1 border border-gray-600 shadow-inner min-h-14">
                 <button 
                   onClick={() => setMode('production')} 
-                  className={`px-5 sm:px-8 rounded-lg font-bold text-base transition-all duration-200 flex items-center gap-2 ${mode === 'production' ? 'bg-teal-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                  className={`px-4 sm:px-6 py-2 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 ${mode === 'production' ? 'bg-teal-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
                 >
                   🏭 {t('mode_production')}
                 </button>
-                <button 
-                  onClick={() => setMode('logistics')} 
-                  className={`px-5 sm:px-8 rounded-lg font-bold text-base transition-all duration-200 flex items-center gap-2 ${mode === 'logistics' ? 'bg-sky-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
-                >
-                  🚛 {t('mode_logistics')}
-                </button>
-                {hasPermission('perm_tab_inventory') && (
+                {hasPermission('perm_logistics_mode') && (
+                  <button 
+                    onClick={() => setMode('logistics')} 
+                    className={`px-4 sm:px-6 py-2 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 ${mode === 'logistics' ? 'bg-sky-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                  >
+                    🚛 {t('mode_logistics')}
+                  </button>
+                )}
+                {hasPermission('perm_logistics_mode') && hasPermission('perm_tab_inventory') && (
                   <button 
                     onClick={() => setMode('inventory')} 
-                    className={`px-5 sm:px-8 rounded-lg font-bold text-base transition-all duration-200 flex items-center gap-2 ${mode === 'inventory' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                    className={`px-4 sm:px-6 py-2 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 ${mode === 'inventory' ? 'bg-indigo-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
                   >
                     📋 {t('mode_inventory')}
+                  </button>
+                )}
+                {hasPermission('perm_activity_mode') && (
+                  <button 
+                    onClick={() => setMode('activity')} 
+                    className={`px-4 sm:px-6 py-2 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 ${mode === 'activity' ? 'bg-emerald-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                  >
+                    ✨ {t('mode_activity')}
                   </button>
                 )}
               </div>
             </div>
           )}
-          <h1 className={`text-3xl sm:text-4xl font-extrabold text-center mb-3 ${mode === 'production' ? 'text-teal-400' : (mode === 'inventory' ? 'text-indigo-400' : 'text-sky-400')}`}>
-            {mode === 'inventory' ? (language === 'sk' ? 'Vyžiadať inventúru' : 'Request Inventory') : t('search_title')}
+          <h1 className={`text-3xl sm:text-4xl font-extrabold text-center mb-3 ${
+            mode === 'production'
+              ? 'text-teal-400'
+              : mode === 'inventory'
+              ? 'text-indigo-400'
+              : mode === 'activity'
+              ? 'text-emerald-400'
+              : 'text-sky-400'
+          }`}>
+            {mode === 'inventory'
+              ? (language === 'sk' ? 'Vyžiadať inventúru' : 'Request Inventory')
+              : mode === 'activity'
+              ? (language === 'sk' ? 'Support Activity' : 'Support Activity')
+              : t('search_title')}
           </h1>
           <p className="text-gray-400 text-center mb-8 text-base">
-            {mode === 'inventory' ? (language === 'sk' ? 'Zadajte údaje pre naplánovanie inventúry.' : 'Enter details to schedule an inventory.') : t('search_subtitle')}
+            {mode === 'inventory'
+              ? (language === 'sk' ? 'Zadajte údaje pre naplánovanie inventúry.' : 'Enter details to schedule an inventory.')
+              : mode === 'activity'
+              ? (language === 'sk' ? 'Vyberte predvolenú aktivitu zo systému alebo zadajte vlastný text úlohy.' : 'Select a predefined activity or enter custom task text.')
+              : t('search_subtitle')}
           </p>
           <div className="space-y-6 sm:space-y-8">
             {mode === 'production' ? (
@@ -185,6 +220,85 @@ const ProductionEntry: React.FC<ProductionEntryProps> = ({
                     placeholder={t('part_placeholder')} 
                     value={selectedPart} 
                     onRequestPart={onRequestPart} 
+                  />
+                </div>
+              </>
+            ) : mode === 'activity' ? (
+              <>
+                {supportActivities.length > 0 && (
+                  <div>
+                    <label className="block text-gray-300 text-xs font-bold mb-2.5 uppercase tracking-wider">
+                      {language === 'sk' ? 'Preddefinované aktivity (kliknutím vyberte)' : 'Predefined activities (click to select)'}
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {supportActivities.map((act) => {
+                        const isSelected = activityText.trim().toUpperCase() === act.value.trim().toUpperCase();
+                        return (
+                          <button
+                            key={act.id}
+                            type="button"
+                            onClick={() => setActivityText?.(act.value.toUpperCase())}
+                            className={`px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wide border transition-all active:scale-95 ${
+                              isSelected
+                                ? 'bg-emerald-600 text-white border-emerald-400 shadow-lg shadow-emerald-900/40'
+                                : 'bg-gray-900/70 text-emerald-300 border-emerald-500/30 hover:bg-emerald-900/40 hover:border-emerald-400'
+                            }`}
+                          >
+                            ✨ {act.value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-gray-300 text-base font-bold mb-2 uppercase tracking-wide">
+                    {language === 'sk' ? 'Názov / Popis aktivity' : 'Activity Name / Description'} <span className="text-emerald-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={activityText}
+                    onChange={(e) => setActivityText?.(e.target.value.toUpperCase())}
+                    placeholder={language === 'sk' ? 'Napr. VYSYPAŤ ODPAD, UPRATAŤ V SKLADE...' : 'e.g. EMPTY TRASH, CLEAN WAREHOUSE...'}
+                    className={`${inputBaseClass} focus:ring-emerald-500`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-base font-bold mb-2 uppercase tracking-wide">
+                    {language === 'sk' ? 'Miesto / Sektor' : 'Location / Sector'}{' '}
+                    <span className="text-gray-500 text-[10px] font-normal lowercase tracking-normal ml-2">{t('optional_label')}</span>
+                  </label>
+                  <input
+                    type="text"
+                    list="support-activity-locations"
+                    value={activityLocation}
+                    onChange={(e) => setActivityLocation?.(e.target.value.toUpperCase())}
+                    placeholder={language === 'sk' ? 'Napr. SKLAD, RAMPA, HALA B...' : 'e.g. WAREHOUSE, DOCK, HALL B...'}
+                    className={`${inputBaseClass} focus:ring-emerald-500`}
+                  />
+                  <datalist id="support-activity-locations">
+                    {mapSectors.map((s) => (
+                      <option key={`sec-${s.id}`} value={s.name} />
+                    ))}
+                    {workplaces.map((w) => (
+                      <option key={`wp-${w.id}`} value={w.value} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-gray-300 text-base font-bold mb-2 uppercase tracking-wide">
+                    {language === 'sk' ? 'Poznámka' : 'Note'}{' '}
+                    <span className="text-gray-500 text-[10px] font-normal lowercase tracking-normal ml-2">{t('optional_label')}</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={activityNote}
+                    onChange={(e) => setActivityNote?.(e.target.value)}
+                    placeholder={language === 'sk' ? 'Doplňujúce pokyny pre skladníka...' : 'Additional instructions for warehouse...'}
+                    className={`${inputBaseClass} normal-case focus:ring-emerald-500`}
                   />
                 </div>
               </>
@@ -268,7 +382,7 @@ const ProductionEntry: React.FC<ProductionEntryProps> = ({
                 </div>
               </>
             )}
-            {mode !== 'inventory' && (
+            {mode !== 'inventory' && mode !== 'activity' && (
               <div>
                 <label className="block text-gray-300 text-base font-bold mb-2 uppercase tracking-wide">
                   {t('quantity')} <span className={`${mode === 'production' ? 'text-teal-500' : 'text-sky-500'}`}>*</span>
@@ -320,7 +434,15 @@ const ProductionEntry: React.FC<ProductionEntryProps> = ({
             <div className="flex flex-col sm:flex-row gap-4 pt-6">
               <button 
                 onClick={handleAdd} 
-                className={`w-full text-white font-bold py-5 px-6 rounded-xl shadow-lg transform transition-all duration-150 active:scale-95 flex items-center justify-center gap-3 text-lg ${mode === 'production' ? 'bg-teal-600 hover:bg-teal-500 shadow-[0_0_15px_rgba(13,148,136,0.4)]' : (mode === 'inventory' ? 'bg-indigo-600 hover:bg-indigo-500 shadow-[0_0_15px_rgba(79,70,229,0.4)]' : 'bg-sky-600 hover:bg-sky-500 shadow-[0_0_15px_rgba(14,165,233,0.4)]')}`}
+                className={`w-full text-white font-bold py-5 px-6 rounded-xl shadow-lg transform transition-all duration-150 active:scale-95 flex items-center justify-center gap-3 text-lg ${
+                  mode === 'production'
+                    ? 'bg-teal-600 hover:bg-teal-500 shadow-[0_0_15px_rgba(13,148,136,0.4)]'
+                    : mode === 'inventory'
+                    ? 'bg-indigo-600 hover:bg-indigo-500 shadow-[0_0_15px_rgba(79,70,229,0.4)]'
+                    : mode === 'activity'
+                    ? 'bg-emerald-600 hover:bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]'
+                    : 'bg-sky-600 hover:bg-sky-500 shadow-[0_0_15px_rgba(14,165,233,0.4)]'
+                }`}
               >
                 <PlusIcon className="w-8 h-8" />
                 {t('send_btn')}

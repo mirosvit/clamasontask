@@ -254,4 +254,6 @@ export interface SystemConfig {
     tabOrder?: string[];
     lastForceLogout?: number;
     displayVersion?: string;
+    winterThemeEnabled?: boolean;
+    winterGreeting?: string;
 }

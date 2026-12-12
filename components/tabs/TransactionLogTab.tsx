@@ -109,7 +109,10 @@ const TransactionLogTab: React.FC<TransactionLogTabProps> = ({
       let fromStr = '';
       let toStr = '';
 
-      if (item.isLogistics) {
+      if (item.isActivity) {
+          fromStr = 'SUPPORT';
+          toStr = item.workplace || 'SUPPORT ACTIVITY';
+      } else if (item.isLogistics) {
           const op = (item.workplace || '').toUpperCase();
           // Rozšírená heuristika pre Inbound/Outbound
           const isInbound = op.includes('VYKL') || op.includes('UNLOAD') || op.includes('PRÍJEM') || op.includes('INBOUND');
@@ -151,7 +154,7 @@ const TransactionLogTab: React.FC<TransactionLogTabProps> = ({
               'Jednotka': t.quantityUnit,
               'Zdroj (Odkiaľ)': fromStr,
               'Cieľ (Kam)': toStr,
-              'Typ': t.isLogistics ? 'LOGISTIKA' : 'VÝROBA',
+              'Typ': t.isActivity ? 'SUPPORT ACTIVITY' : t.isLogistics ? 'LOGISTIKA' : 'VÝROBA',
               'Operácia': t.workplace,
               'Poznámka': t.note || '',
               'Status': t.auditResult ? `AUDIT ${t.auditResult}` : (t.isMissing ? 'CHÝBAL' : 'OK')

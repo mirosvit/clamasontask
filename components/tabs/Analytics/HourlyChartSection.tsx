@@ -6,6 +6,7 @@ interface HourlyData {
   label: string;
   production: number;
   logistics: number;
+  activity: number;
 }
 
 interface HourlyChartSectionProps {
@@ -15,18 +16,26 @@ interface HourlyChartSectionProps {
 
 const HourlyChartSection: React.FC<HourlyChartSectionProps> = ({ hourlyData, t }) => {
   
-  const renderHourlyChart = (data: HourlyData[], type: 'production' | 'logistics') => {
+  const renderHourlyChart = (data: HourlyData[], type: 'production' | 'logistics' | 'activity') => {
     const maxVal = Math.max(...data.map(d => d[type]), 5);
     
     const colorClass = type === 'production' 
       ? 'bg-rose-500 hover:bg-rose-400' 
+      : type === 'activity'
+      ? 'bg-emerald-500 hover:bg-emerald-400'
       : 'bg-sky-500 hover:bg-sky-400';
       
     const borderClass = type === 'production' 
       ? 'border-t-rose-500' 
+      : type === 'activity'
+      ? 'border-t-emerald-500'
       : 'border-t-sky-500';
 
-    const label = type === 'production' ? t('hourly_production_load') : t('hourly_logistics_load');
+    const label = type === 'production'
+      ? t('hourly_production_load')
+      : type === 'activity'
+      ? t('hourly_activity_load')
+      : t('hourly_logistics_load');
 
     return (
       <div className={`bg-slate-900/40 p-4 sm:p-6 rounded-2xl border border-slate-800 border-t-4 ${borderClass} shadow-xl overflow-hidden animate-fade-in`}>
@@ -68,6 +77,7 @@ const HourlyChartSection: React.FC<HourlyChartSectionProps> = ({ hourlyData, t }
           <>
             {renderHourlyChart(hourlyData, 'production')}
             {renderHourlyChart(hourlyData, 'logistics')}
+            {renderHourlyChart(hourlyData, 'activity')}
           </>
         ) : (
           <div className="py-12 text-center bg-slate-900/20 rounded-2xl border border-dashed border-slate-800">

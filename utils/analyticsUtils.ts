@@ -3,7 +3,7 @@ import { calculateAStarDistance } from './pathfinding';
 
 // Add missing type exports for analytics filters
 export type FilterMode = 'TODAY' | 'YESTERDAY' | 'WEEK' | 'MONTH' | 'CUSTOM';
-export type SourceFilter = 'ALL' | 'PROD' | 'LOG';
+export type SourceFilter = 'ALL' | 'PROD' | 'LOG' | 'ACTIVITY';
 export type ShiftFilter = 'ALL' | 'DAY' | 'NIGHT';
 
 export interface AnalyticsFilters {
@@ -97,12 +97,19 @@ export const runAnalyticsEngine = (
     };
 
     const workerTaskMap: Record<string, Task[]> = {};
-    const hourlyLoad: Record<number, { prod: number, log: number }> = {};
-    for (let h = 5; h <= 23; h++) { hourlyLoad[h] = { prod: 0, log: 0 }; }
+    const hourlyLoad: Record<number, { prod: number, log: number, activity: number }> = {};
+    for (let h = 5; h <= 23; h++) { hourlyLoad[h] = { prod: 0, log: 0, activity: 0 }; }
 
     const workplaceLoad: Record<string, { load: number, pal: number, taskRequests: number }> = {};
     const highRunnerLoad: Record<string, { load: number, pal: number, taskRequests: number }> = {};
     const missingPartsMap: Record<string, number> = {};
+
+    let activityTotalTasks = 0;
+    let activityCompletedTasks = 0;
+    let activityTotalMs = 0;
+    let activityTimedCount = 0;
+    const activityNameMap: Record<string, { name: string; count: number; completedCount: number; totalMs: number }> = {};
+    const activityWorkerMap: Record<string, { id: string; name: string; count: number; totalMs: number }> = {};
 
     let globalRealErrors = 0, globalFalseAlarms = 0, globalAuditedCount = 0;
 
@@ -119,8 +126,36 @@ export const runAnalyticsEngine = (
         const hour = new Date(refTime).getHours();
         if (hour >= 5 && hour <= 23) {
             const points = (t.quantityUnit === 'pallet' ? parseFloat((t.quantity || '0').replace(',', '.')) : 1) || 1;
-            if (t.isLogistics) hourlyLoad[hour].log += points; 
+            if (t.isActivity) hourlyLoad[hour].activity += points;
+            else if (t.isLogistics) hourlyLoad[hour].log += points; 
             else hourlyLoad[hour].prod += points;
+        }
+
+        if (t.isActivity) {
+            activityTotalTasks++;
+            if (t.isDone) activityCompletedTasks++;
+            const execMs = (t.startedAt && t.completedAt)
+                ? Math.max((t.completedAt - t.startedAt) - calculateBlockedTime(t.startedAt, t.completedAt, systemBreaks, t.inventoryHistory), 0)
+                : 0;
+            if (t.startedAt && t.completedAt) {
+                activityTotalMs += execMs;
+                activityTimedCount++;
+            }
+            const actName = (t.partNumber || t.text || 'SUPPORT ACTIVITY').trim().toUpperCase();
+            if (!activityNameMap[actName]) {
+                activityNameMap[actName] = { name: actName, count: 0, completedCount: 0, totalMs: 0 };
+            }
+            activityNameMap[actName].count++;
+            if (t.isDone) activityNameMap[actName].completedCount++;
+            activityNameMap[actName].totalMs += execMs;
+
+            if (t.isDone && t.completedBy) {
+                if (!activityWorkerMap[t.completedBy]) {
+                    activityWorkerMap[t.completedBy] = { id: t.completedBy, name: resolveName(t.completedBy), count: 0, totalMs: 0 };
+                }
+                activityWorkerMap[t.completedBy].count++;
+                activityWorkerMap[t.completedBy].totalMs += execMs;
+            }
         }
 
         if (t.auditResult) {
@@ -142,7 +177,7 @@ export const runAnalyticsEngine = (
             if (task.completedAt) daysWorked.add(new Date(task.completedAt).toLocaleDateString());
             const loadMultiplier = (task.quantityUnit === 'pallet') ? parseFloat((task.quantity || '1').replace(',', '.')) : 1;
 
-            if (!task.isLogistics && task.workplace) {
+            if (!task.isLogistics && !task.isActivity && task.workplace) {
                 if (!workplaceLoad[task.workplace]) workplaceLoad[task.workplace] = { load: 0, pal: 0, taskRequests: 0 };
                 workplaceLoad[task.workplace].load += loadMultiplier; workplaceLoad[task.workplace].taskRequests++;
                 if (task.quantityUnit === 'pallet') workplaceLoad[task.workplace].pal += loadMultiplier;
@@ -154,7 +189,9 @@ export const runAnalyticsEngine = (
             }
 
             let oneWayD = 0;
-            if (task.isLogistics) {
+            if (task.isActivity) {
+                wTargetMin += (task.standardTime || 2.0);
+            } else if (task.isLogistics) {
                 // PRIORITA: Dynamický výpočet medzi sektormi (ak existujú - dôležité pre ŠROT)
                 if (task.sourceSectorId && task.targetSectorId) {
                     const s1 = mapSectors.find(s => s.id === task.sourceSectorId);
@@ -257,7 +294,7 @@ export const runAnalyticsEngine = (
         },
         workerStats: workerStatsList,
         charts: {
-            hourly: Object.entries(hourlyLoad).map(([h, d]) => ({ hour: parseInt(h), label: `${h}h`, production: d.prod, logistics: d.log })),
+            hourly: Object.entries(hourlyLoad).map(([h, d]) => ({ hour: parseInt(h), label: `${h}h`, production: d.prod, logistics: d.log, activity: d.activity })),
             highRunners: Object.entries(highRunnerLoad).map(([k, v]) => ({ partNumber: k, ...v })).sort((a,b) => b.load - a.load).slice(0, 3),
             workplaces: Object.entries(workplaceLoad).map(([k, v]) => ({ workplace: k, ...v })).sort((a,b) => b.load - a.load).slice(0, 3)
         },
@@ -265,6 +302,19 @@ export const runAnalyticsEngine = (
             realErrorsCount: globalRealErrors, falseAlarmsCount: globalFalseAlarms, totalAuditedMissing: globalAuditedCount,
             topMissingParts: Object.entries(missingPartsMap).map(([p, c]) => ({ partNumber: p, count: c })).sort((a,b) => b.count - a.count).slice(0, 3)
         },
-        drivingStats: { production: prodDriving, logistics: logDriving }
+        drivingStats: { production: prodDriving, logistics: logDriving },
+        activityStats: {
+            totalTasks: activityTotalTasks,
+            completedTasks: activityCompletedTasks,
+            totalMinutes: activityTotalMs / 60000,
+            avgMinutes: activityTimedCount > 0 ? (activityTotalMs / activityTimedCount) / 60000 : 0,
+            topActivities: Object.values(activityNameMap)
+                .map(a => ({ name: a.name, count: a.count, completedCount: a.completedCount, totalMinutes: a.totalMs / 60000 }))
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5),
+            byWorker: Object.values(activityWorkerMap)
+                .map(w => ({ id: w.id, name: w.name, count: w.count, totalMinutes: w.totalMs / 60000 }))
+                .sort((a, b) => b.count - a.count)
+        }
     };
 };

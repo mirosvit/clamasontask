@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import LoginScreen from './components/LoginScreen';
 import AppAuthenticated from './AppAuthenticated';
 import VersionMismatchModal from './components/modals/VersionMismatchModal';
+import { WinterOverlay } from './components/WinterOverlay';
 import { useAppSecurity } from './hooks/useAppSecurity';
 import { useVersionCheck } from './hooks/useVersionCheck';
 import { DataProvider, useData } from './context/DataContext';
@@ -142,6 +143,19 @@ const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<string>('');
   const [currentUserRole, setCurrentUserRole] = useState<'ADMIN' | 'USER' | 'LEADER'>('USER');
   const { versionMismatch } = useVersionCheck();
+  const [isSnowMuted, setIsSnowMuted] = useState<boolean>(() => localStorage.getItem('winter_snow_hidden') === 'true');
+
+  useEffect(() => {
+    const syncSnowPref = () => {
+      setIsSnowMuted(localStorage.getItem('winter_snow_hidden') === 'true');
+    };
+    window.addEventListener('winter-snow-pref-changed', syncSnowPref);
+    window.addEventListener('storage', syncSnowPref);
+    return () => {
+      window.removeEventListener('winter-snow-pref-changed', syncSnowPref);
+      window.removeEventListener('storage', syncSnowPref);
+    };
+  }, []);
 
   // Security Hooks
   const { 
@@ -229,6 +243,7 @@ const App: React.FC = () => {
               onInstallApp={handleInstallApp}
            />
         </DataProvider>
+        <WinterOverlay enabled={!!systemConfig.winterThemeEnabled && !isSnowMuted} />
         {versionMismatch && <VersionMismatchModal info={versionMismatch} displayVersion={systemConfig.displayVersion} />}
      </div>
    );

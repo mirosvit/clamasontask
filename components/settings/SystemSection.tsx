@@ -8,11 +8,14 @@ import { APP_VERSION, APP_BUILD_ID } from '../../constants/version';
 interface SystemSectionProps {
   missingReasons: DBItem[];
   erpReasons?: DBItem[];
+  supportActivities?: DBItem[];
   breakSchedules: BreakSchedule[];
   onAddMissingReason: (val: string) => void;
   onDeleteMissingReason: (id: string) => void;
   onAddERPReason?: (val: string) => void;
   onDeleteERPReason?: (id: string) => void;
+  onAddSupportActivity?: (val: string) => void;
+  onDeleteSupportActivity?: (id: string) => void;
   onAddBreakSchedule: (start: string, end: string) => void;
   onDeleteBreakSchedule: (id: string) => void;
   onUpdateAdminKey: (oldK: string, newK: string) => Promise<void>;
@@ -31,12 +34,13 @@ const Icons = {
   Layout: () => <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>,
   Eye: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>,
   EyeOff: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>,
-  Exclamation: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+  Exclamation: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+  Sparkles: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-7.714 2.143L11 21l-2.286-6.857L1 12l7.714-2.143L11 3z" /></svg>
 };
 
 const SystemSection: React.FC<SystemSectionProps> = ({ 
-  missingReasons, erpReasons = [], breakSchedules, onAddMissingReason, onDeleteMissingReason,
-  onAddERPReason, onDeleteERPReason, onAddBreakSchedule, onDeleteBreakSchedule, onUpdateAdminKey,
+  missingReasons, erpReasons = [], supportActivities = [], breakSchedules, onAddMissingReason, onDeleteMissingReason,
+  onAddERPReason, onDeleteERPReason, onAddSupportActivity, onDeleteSupportActivity, onAddBreakSchedule, onDeleteBreakSchedule, onUpdateAdminKey,
   isAdminLockEnabled, onToggleAdminLock, systemConfig, onUpdateSystemConfig
 }) => {
   const { t, language } = useLanguage();
@@ -44,6 +48,7 @@ const SystemSection: React.FC<SystemSectionProps> = ({
   
   const [newMissingReason, setNewMissingReason] = useState('');
   const [newERPReason, setNewERPReason] = useState('');
+  const [newSupportActivity, setNewSupportActivity] = useState('');
   const [newBreakStart, setNewBreakStart] = useState('');
   const [newBreakEnd, setNewBreakEnd] = useState('');
 
@@ -68,6 +73,10 @@ const SystemSection: React.FC<SystemSectionProps> = ({
   const [displayVersionInput, setDisplayVersionInput] = useState<string>(systemConfig.displayVersion || APP_VERSION);
   const [isSavingVersion, setIsSavingVersion] = useState(false);
 
+  // Winter Theme State
+  const [winterGreetingInput, setWinterGreetingInput] = useState<string>(systemConfig.winterGreeting || '');
+  const [isSavingWinter, setIsSavingWinter] = useState(false);
+
   useEffect(() => {
     setLocalTabOrder(systemConfig.tabOrder || DEFAULT_TAB_ORDER);
   }, [systemConfig.tabOrder]);
@@ -75,6 +84,40 @@ const SystemSection: React.FC<SystemSectionProps> = ({
   useEffect(() => {
     setDisplayVersionInput(systemConfig.displayVersion || APP_VERSION);
   }, [systemConfig.displayVersion]);
+
+  useEffect(() => {
+    setWinterGreetingInput(systemConfig.winterGreeting || '');
+  }, [systemConfig.winterGreeting]);
+
+  const handleToggleWinterTheme = async () => {
+    setIsSavingWinter(true);
+    try {
+      await onUpdateSystemConfig({ winterThemeEnabled: !systemConfig.winterThemeEnabled });
+    } finally {
+      setIsSavingWinter(false);
+    }
+  };
+
+  const handleSaveWinterGreeting = async () => {
+    setIsSavingWinter(true);
+    try {
+      await onUpdateSystemConfig({ winterGreeting: winterGreetingInput.trim() });
+      alert(language === 'sk' ? 'Vianočný odkaz bol uložený.' : 'Winter greeting saved.');
+    } finally {
+      setIsSavingWinter(false);
+    }
+  };
+
+  const handleResetWinterGreeting = async () => {
+    setIsSavingWinter(true);
+    try {
+      await onUpdateSystemConfig({ winterGreeting: '' });
+      setWinterGreetingInput('');
+      alert(language === 'sk' ? 'Odkaz bol obnovený na predvolený text.' : 'Winter greeting reset to default.');
+    } finally {
+      setIsSavingWinter(false);
+    }
+  };
 
   const handleSaveDisplayVersion = async () => {
     const cleaned = displayVersionInput.trim().replace(/^v/i, '');
@@ -333,7 +376,7 @@ const SystemSection: React.FC<SystemSectionProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* REASONS */}
         <div className={cardClass}>
           <h3 className="text-xl font-black text-white mb-6 uppercase tracking-tighter">DÔVODY CHÝBANIA</h3>
@@ -378,6 +421,59 @@ const SystemSection: React.FC<SystemSectionProps> = ({
           <div className="flex gap-2">
             <input value={newERPReason} onChange={e=>setNewERPReason(e.target.value)} placeholder="NOVÝ DÔVOD CHYBY" className={inputClass} />
             <button onClick={()=>{if(newERPReason.trim() && onAddERPReason){onAddERPReason(newERPReason.trim()); setNewERPReason('');}}} className="bg-orange-600 hover:bg-orange-500 text-white px-6 rounded-xl font-black text-xs uppercase tracking-widest border-2 border-orange-500 shadow-lg">PRIDAŤ</button>
+          </div>
+        </div>
+
+        {/* PREDEFINED SUPPORT ACTIVITIES */}
+        <div className={cardClass}>
+          <div className="flex items-center gap-2 mb-6">
+            <div className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
+              <Icons.Sparkles />
+            </div>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter">
+              {language === 'sk' ? 'SUPPORT AKTIVITY (PREDVOĽBY)' : 'SUPPORT ACTIVITIES (PRESETS)'}
+            </h3>
+          </div>
+          <div className="space-y-4 max-h-60 overflow-y-auto custom-scrollbar pr-2 mb-6">
+            {supportActivities.length > 0 ? (
+              supportActivities.map(act => (
+                <div key={act.id} className="flex justify-between items-center bg-slate-950/30 p-3 rounded-xl border border-white/5 group">
+                  <span className="text-sm font-bold text-emerald-300 uppercase">{act.value}</span>
+                  {onDeleteSupportActivity && (
+                    <button onClick={() => onDeleteSupportActivity(act.id)} className="text-slate-600 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"><Icons.Trash /></button>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="py-8 text-center text-slate-600 text-xs font-bold uppercase tracking-wider">
+                {language === 'sk' ? 'ŽIADNE PREDDEFINOVANÉ AKTIVITY' : 'NO PREDEFINED ACTIVITIES'}
+              </div>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <input
+              value={newSupportActivity}
+              onChange={e => setNewSupportActivity(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && newSupportActivity.trim() && onAddSupportActivity) {
+                  onAddSupportActivity(newSupportActivity.trim().toUpperCase());
+                  setNewSupportActivity('');
+                }
+              }}
+              placeholder={language === 'sk' ? 'NAPR. VYSYPAŤ ODPAD' : 'E.G. EMPTY TRASH'}
+              className={inputClass}
+            />
+            <button
+              onClick={() => {
+                if (newSupportActivity.trim() && onAddSupportActivity) {
+                  onAddSupportActivity(newSupportActivity.trim().toUpperCase());
+                  setNewSupportActivity('');
+                }
+              }}
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-6 rounded-xl font-black text-xs uppercase tracking-widest border-2 border-emerald-500 shadow-lg"
+            >
+              {language === 'sk' ? 'PRIDAŤ' : 'ADD'}
+            </button>
           </div>
         </div>
 
@@ -453,6 +549,72 @@ const SystemSection: React.FC<SystemSectionProps> = ({
             className="h-12 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all border border-slate-700 cursor-pointer"
           >
             {language === 'sk' ? `OBNOVIŤ NA BUILDU (v${APP_VERSION})` : `RESET TO BUILD (v${APP_VERSION})`}
+          </button>
+        </div>
+      </div>
+
+      {/* WINTER / CHRISTMAS THEME SETTINGS */}
+      <div className="bg-sky-950/20 border border-sky-400/25 rounded-2xl p-6 shadow-2xl backdrop-blur-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-sky-400/15 pb-5">
+          <div>
+            <h3 className="text-xl font-black text-white uppercase tracking-tighter flex items-center gap-2.5">
+              <span>❄</span>
+              <span>{language === 'sk' ? 'ZIMNÝ / VIANOČNÝ VZHĽAD' : 'WINTER / CHRISTMAS THEME'}</span>
+            </h3>
+            <p className="text-slate-400 text-xs font-medium mt-1">
+              {language === 'sk'
+                ? 'Zapne jemné sneženie, svetielka v hlavičke a vianočný pozdrav na prihlasovacej obrazovke pre všetkých používateľov.'
+                : 'Enables gentle snowfall, header lights, and a festive greeting on the login screen for all users.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleWinterTheme}
+            disabled={isSavingWinter}
+            className={`px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest border-2 transition-all shrink-0 cursor-pointer ${
+              systemConfig.winterThemeEnabled
+                ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-[0_0_20px_rgba(56,189,248,0.25)]'
+                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+            }`}
+          >
+            {systemConfig.winterThemeEnabled
+              ? (language === 'sk' ? '❄ AKTÍVNY' : '❄ ACTIVE')
+              : (language === 'sk' ? 'VYPNUTÝ' : 'DISABLED')}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <div className="md:col-span-2">
+            <label className={labelClass}>
+              {language === 'sk' ? 'VLASTNÝ VIANOČNÝ ODKAZ (NA PRIHLASOVACEJ OBRAZOVKE)' : 'CUSTOM HOLIDAY GREETING (LOGIN SCREEN)'}
+            </label>
+            <input
+              type="text"
+              value={winterGreetingInput}
+              onChange={(e) => setWinterGreetingInput(e.target.value)}
+              placeholder={
+                language === 'sk'
+                  ? 'Pokojné a radostné vianočné sviatky praje tím Clamason'
+                  : 'Wishing you a joyful Christmas & happy holidays'
+              }
+              className={`${inputClass} normal-case`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleSaveWinterGreeting}
+            disabled={isSavingWinter}
+            className="h-12 bg-sky-600 hover:bg-sky-500 disabled:bg-slate-800 disabled:text-slate-600 text-white rounded-xl font-black uppercase tracking-widest text-[11px] transition-all border-2 border-sky-500 shadow-xl cursor-pointer"
+          >
+            {language === 'sk' ? 'ULOŽIŤ ODKAZ' : 'SAVE GREETING'}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetWinterGreeting}
+            disabled={isSavingWinter || !systemConfig.winterGreeting}
+            className="h-12 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 rounded-xl font-black uppercase tracking-widest text-[10px] transition-all border border-slate-700 cursor-pointer"
+          >
+            {language === 'sk' ? 'PREDVOLENÝ TEXT' : 'DEFAULT TEXT'}
           </button>
         </div>
       </div>

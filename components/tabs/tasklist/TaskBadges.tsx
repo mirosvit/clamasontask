@@ -46,7 +46,7 @@ const TaskBadges: React.FC<TaskBadgesProps> = ({
   return (
     <div className="flex flex-wrap gap-2 mb-2.5">
       {task.isActivity && (
-        <div className={`${baseBadgeClass} bg-indigo-500/20 text-indigo-400 border-indigo-500/30 shadow-indigo-900/10`}>
+        <div className={`${baseBadgeClass} bg-emerald-500/20 text-emerald-400 border-emerald-500/30 shadow-emerald-900/10`}>
           <SparklesIcon className="w-3 h-3" /> {language === 'sk' ? 'Support Activity' : 'SUPPORT'}
         </div>
       )}

@@ -39,10 +39,11 @@ const AnalyticsExportPanel: React.FC<AnalyticsExportPanelProps> = ({ canExport, 
     }
 
     const excelData = exportTasks.map(item => ({
+      'Typ': item.isActivity ? 'Support Activity' : item.isInventory ? 'Inventúra' : item.isLogistics ? 'Logistika' : 'Výroba',
       'Dátum pridania': formatDate(item.createdAt),
       'Čas pridania': formatTime(item.createdAt),
       'Kto pridal': resolveName(item.createdBy),
-      'Diel': item.partNumber || '',
+      'Diel': item.partNumber || item.text || '',
       'Pracovisko': item.workplace || '',
       'Počet': item.quantity || '',
       'Jednotka': item.quantityUnit || '',

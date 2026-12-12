@@ -38,7 +38,8 @@ const PermissionsTab: React.FC<PermissionsTabProps> = ({ roles, onAddRole, onDel
               'perm_tab_analytics', 
               'perm_tab_settings', 
               'perm_tab_permissions', 
-              'perm_logistics_mode'
+              'perm_logistics_mode',
+              'perm_activity_mode'
           ] 
       },
       {

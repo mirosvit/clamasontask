@@ -34,6 +34,7 @@ interface PartSearchScreenProps {
     parts: { id: string; value: string; description?: string }[];
     missingReasons: DBItem[];
     logisticsOperations: DBItem[];
+    supportActivities?: DBItem[];
     mapSectors: MapSector[];
     mapObstacles: MapObstacle[];
     bomMap: Record<string, BOMComponent[]>;
@@ -152,7 +153,7 @@ interface PartSearchScreenProps {
 const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
     const { t, language, setLanguage } = useLanguage();
     const [activeTab, setActiveTab] = useState('entry');
-    const [mode, setMode] = useState<'production' | 'logistics' | 'inventory'>('production');
+    const [mode, setMode] = useState<'production' | 'logistics' | 'inventory' | 'activity'>('production');
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     // Form states for adding new tasks
@@ -166,6 +167,9 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
     const [logisticsOp, setLogisticsOp] = useState('');
     const [sourceSector, setSourceSector] = useState<string | null>(null);
     const [targetSector, setTargetSector] = useState<string | null>(null);
+    const [activityText, setActivityText] = useState('');
+    const [activityLocation, setActivityLocation] = useState('');
+    const [activityNote, setActivityNote] = useState('');
 
     // Toast notifications state
     const [toasts, setToasts] = useState<{ id: string; partNumber: string; workplace?: string; priority?: string; createdBy?: string }[]>([]);
@@ -250,6 +254,14 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
         return roleObj.permissions ? roleObj.permissions.includes(permName) : false;
     }, [props.roles, props.currentUserRole]);
 
+    useEffect(() => {
+        if (mode === 'activity' && !hasPermission('perm_activity_mode')) {
+            setMode('production');
+        } else if ((mode === 'logistics' || mode === 'inventory') && !hasPermission('perm_logistics_mode')) {
+            setMode('production');
+        }
+    }, [mode, hasPermission]);
+
     // Real-time upozornenie na novú chybu odvodu (iba pre používateľov s permisiou ERP_Blockage_Notification)
     useEffect(() => {
         const handleNewERPBlockage = (e: Event) => {
@@ -288,6 +300,9 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
         setLogisticsOp('');
         setSourceSector(null);
         setTargetSector(null);
+        setActivityText('');
+        setActivityLocation('');
+        setActivityNote('');
     };
 
     const handleAddTask = async () => {
@@ -335,6 +350,30 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
                 true // isInventory
             );
             resetEntry();
+        } else if (mode === 'activity') {
+            if (!hasPermission('perm_activity_mode')) {
+                return;
+            }
+            if (!activityText.trim()) {
+                alert(t('fill_all_fields'));
+                return;
+            }
+            await props.onAddTask(
+                activityText.trim().toUpperCase(),
+                activityLocation.trim().toUpperCase() || 'Support Activity',
+                '1',
+                'pcs',
+                priority,
+                false,
+                activityNote.trim(),
+                false,
+                null,
+                null,
+                false,
+                true,
+                false
+            );
+            resetEntry();
         } else {
             if (!logisticsRef || !logisticsOp || !quantity) {
                 alert(t('fill_all_fields'));
@@ -380,6 +419,7 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
                 hasPermission={hasPermission}
                 resolveName={resolveName}
                 isBreakActive={props.isBreakActive}
+                winterThemeEnabled={props.systemConfig.winterThemeEnabled}
             />
 
             {/* Application Tab Selector */}
@@ -423,7 +463,14 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
                             parts={props.parts}
                             workplaces={props.workplaces}
                             logisticsOperationsList={props.logisticsOperations}
+                            supportActivities={props.supportActivities || []}
                             mapSectors={props.mapSectors}
+                            activityText={activityText}
+                            setActivityText={setActivityText}
+                            activityLocation={activityLocation}
+                            setActivityLocation={setActivityLocation}
+                            activityNote={activityNote}
+                            setActivityNote={setActivityNote}
                             t={t}
                             language={language}
                             hasPermission={hasPermission}

@@ -253,11 +253,14 @@ const SettingsTab: React.FC<SettingsTabProps> = (props) => {
           <SystemSection 
             missingReasons={data.missingReasons} 
             erpReasons={data.erpReasons}
+            supportActivities={data.supportActivities}
             breakSchedules={data.breakSchedules} 
             onAddMissingReason={data.onAddMissingReason} 
             onDeleteMissingReason={data.onDeleteMissingReason} 
             onAddERPReason={data.onAddERPReason}
             onDeleteERPReason={data.onDeleteERPReason}
+            onAddSupportActivity={data.onAddSupportActivity}
+            onDeleteSupportActivity={data.onDeleteSupportActivity}
             onAddBreakSchedule={data.onAddBreakSchedule}
             onDeleteBreakSchedule={data.onDeleteBreakSchedule} 
             onUpdateAdminKey={props.onUpdateAdminKey}
