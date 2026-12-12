@@ -217,7 +217,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess, users, system
           </p>
           {isWinter && (
             <div className="mt-4 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500/10 via-emerald-500/10 to-sky-500/10 border border-sky-300/25">
-              <p className="text-xs font-bold text-sky-100 leading-relaxed">
+              <p className="font-seasonal text-xl sm:text-2xl text-sky-100 leading-normal tracking-wide">
                 🎄 {winterGreetingText} ✨
               </p>
             </div>

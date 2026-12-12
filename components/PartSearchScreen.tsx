@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useLanguage } from './LanguageContext';
 import AppHeader from './AppHeader';
+import SeasonalBanner from './SeasonalBanner';
 import TabNavigator from './TabNavigator';
 import ProductionEntry from './tabs/ProductionEntry';
 import TaskList from './tabs/TaskList';
@@ -420,6 +421,12 @@ const PartSearchScreen: React.FC<PartSearchScreenProps> = (props) => {
                 resolveName={resolveName}
                 isBreakActive={props.isBreakActive}
                 winterThemeEnabled={props.systemConfig.winterThemeEnabled}
+            />
+
+            {/* Seasonal Greeting Banner */}
+            <SeasonalBanner
+                systemConfig={props.systemConfig}
+                language={language as 'sk' | 'en'}
             />
 
             {/* Application Tab Selector */}

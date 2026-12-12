@@ -124,6 +124,10 @@
   animation: twinkleLight var(--twinkle-duration, 2.4s) ease-in-out infinite;
 }
 
+.font-seasonal {
+  font-family: 'Great Vibes', 'Segoe Script', cursive;
+}
+
 /* PRINT STYLES FOR PDF DELIVERY NOTE */
 @media print {
   @page {
